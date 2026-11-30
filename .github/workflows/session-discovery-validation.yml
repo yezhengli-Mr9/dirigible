@@ -27,6 +27,7 @@ jobs:
         with:
           node-version: 22.x
       - uses: actions/cache@v4
+        id: maven-cache
         with:
           path: ~/.m2/repository
           key: sessions-maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
@@ -65,10 +66,16 @@ jobs:
       - name: Check tracked file hygiene
         if: ${{ !cancelled() }}
         run: git diff --exit-code
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.maven-cache.outputs.cache-hit != 'true' }}
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: session-discovery-validation
+          overwrite: true
           path: |
             ${{ runner.temp }}/formatting.patch
             tests/tests-integrations/target/failsafe-reports
